@@ -21,12 +21,16 @@ const CHARACTERS = ['다윗', '모세', '에스더', '다니엘', '베드로', '
 interface RolePlayGeneratorProps {
     onGenerate: (character: string, situation: string) => Promise<void>;
     isLoading: boolean;
+    initialContext?: string;
 }
 
-export default function RolePlayGenerator({ onGenerate, isLoading }: RolePlayGeneratorProps) {
+export default function RolePlayGenerator({ onGenerate, isLoading, initialContext = '' }: RolePlayGeneratorProps) {
     const [activeStep, setActiveStep] = useState(0);
     const [selectedChar, setSelectedChar] = useState('');
-    const [situation, setSituation] = useState('');
+    const [situation, setSituation] = useState(initialContext);
+
+    // 초기 컨텍스트가 있으면 상황 설정 단계로 바로 이동 (선택 사항, 여기서는 0부터 시작하되 값만 채워둠)
+    // 혹은 인물 선택은 해야 하므로 0 유지.
 
     const handleNext = async () => {
         if (activeStep === 1) {

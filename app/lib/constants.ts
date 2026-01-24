@@ -36,11 +36,6 @@ export const NAVIGATION_ITEMS = [
         icon: 'menu_book',
     },
     {
-        label: 'AI 묵상',
-        path: '/ai-meditation',
-        icon: 'auto_awesome',
-    },
-    {
         label: '말씀 역할극',
         path: '/roleplay',
         icon: 'theater_comedy',

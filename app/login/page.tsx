@@ -30,7 +30,7 @@ export default function LoginPage() {
 
     // 폼 상태
     const [grade, setGrade] = useState<number>(4);
-    const [classData, setClassData] = useState<string>('믿음');
+    const [classData, setClassData] = useState<string>('1반');
     const [name, setName] = useState('');
 
     const handleLogin = async (e: React.FormEvent) => {
@@ -94,9 +94,9 @@ export default function LoginPage() {
                                 label="학년"
                                 onChange={(e) => setGrade(Number(e.target.value))}
                             >
-                                <MenuItem value={4}>4학년</MenuItem>
-                                <MenuItem value={5}>5학년</MenuItem>
-                                <MenuItem value={6}>6학년</MenuItem>
+                                <MenuItem value={4}>믿음 (4학년)</MenuItem>
+                                <MenuItem value={5}>소망 (5학년)</MenuItem>
+                                <MenuItem value={6}>사랑 (6학년)</MenuItem>
                             </Select>
                         </FormControl>
 
@@ -108,9 +108,10 @@ export default function LoginPage() {
                                 label="반"
                                 onChange={(e) => setClassData(e.target.value)}
                             >
-                                <MenuItem value="믿음">믿음반</MenuItem>
-                                <MenuItem value="소망">소망반</MenuItem>
-                                <MenuItem value="사랑">사랑반</MenuItem>
+                                <MenuItem value="1반">1반</MenuItem>
+                                <MenuItem value="2반">2반</MenuItem>
+                                <MenuItem value="3반">3반</MenuItem>
+                                <MenuItem value="4반">4반</MenuItem>
                             </Select>
                         </FormControl>
 

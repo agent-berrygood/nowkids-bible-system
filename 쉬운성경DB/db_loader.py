@@ -17,6 +17,7 @@ BIBLE_MAP = {
     "골로새서": "cl", "데살로니가전서": "1t", "데살로니가후서": "2t", "디모데전서": "1m", "디모데후서": "2m",
     "디도서": "tt", "빌레몬서": "pm", "히브리서": "hb", "야고보서": "js", "베드로전서": "1p",
     "베드로후서": "2p", "요한1서": "1j", "요한2서": "2j", "요한3서": "3j", "유다서": "jd",
+    "요한일서": "1j", "요한이서": "2j", "요한삼서": "3j", # 추가
     "요한계시록": "rv"
 }
 
@@ -40,73 +41,113 @@ def setup_db():
     return conn, cur
 
 def parse_line(line):
-    # 형식 예: "창세기 1:1 태초에 하나님이..." 또는 "창1:1 태초에..."
-    # 정규식으로 분리
-    # (성경이름) (장):(절) (내용)
+    # 형식: "창1:1 <세계의 시작> 태초에..." 또는 "창세기 1:1 태초에..."
+    # 정규식 수정:
+    # 1. 성경명 (한글/숫자)
+    # 2. 장:절
+    # 3. (선택) <소제목>
+    # 4. 본문
+    
+    # 1. Remove optional <Assessment> or <Title> tags
+    clean_line = re.sub(r'<[^>]+>', '', line).strip()
+    
+    # 2. Match pattern
+    # "창1:1 태초에..." -> name="창", chap=1, verse=1, content="태초에..."
+    # "창세기 1:1 태초에..."
     pattern = r"^([가-힣\w\s]+?)\s*(\d+):(\d+)\s+(.+)$"
-    match = re.match(pattern, line.strip())
+    match = re.match(pattern, clean_line)
+    
     if match:
         name, chap, verse, content = match.groups()
-        name = name.strip()
+        return name.strip(), int(chap), int(verse), content.strip()
+    
+    # 디버깅: 매칭 실패 시 출력 (처음 10개만)
+    if not hasattr(parse_line, 'fail_count'):
+        parse_line.fail_count = 0
+    
+    if parse_line.fail_count < 10:
+        print(f"매칭 실패: '{clean_line}' (원본: '{line.strip()}')")
+        parse_line.fail_count += 1
         
-        # 이름 정규화 (약어 처리 등 필요시 추가)
-        # 여기서는 전체 이름이 들어온다고 가정하거나 BIBLE_MAP의 키와 일치해야 함
-        
-        return name, int(chap), int(verse), content
     return None
 
-def import_text_file(filename):
+
+def import_from_folder(base_folder):
     conn, cur = setup_db()
     
-    print(f"'{filename}' 파일에서 데이터 가져오는 중...")
+    total_count = 0
     
-    count = 0
-    batch_data = []
-    
-    try:
-        with open(filename, 'r', encoding='utf-8') as f: # utf-8 또는 cp949 확인 필요
-            for line in f:
-                if not line.strip(): continue
+    # 구약, 신약 폴더 순회
+    for subfolder in ['구약', '신약']:
+        folder_path = os.path.join(base_folder, subfolder)
+        if not os.path.exists(folder_path):
+            print(f"폴더 없음: {folder_path}")
+            continue
+            
+        print(f"[{subfolder}] 데이터 로드 중...")
+        
+        # 파일 목록 정렬 (01, 02 순서를 위해)
+        files = sorted(os.listdir(folder_path))
+        
+        for filename in files:
+            if not filename.endswith('.txt'): continue
+            
+            # 파일명에서 성경 이름 추출 (예: "01 창세기.txt" -> "창세기")
+            # 공백으로 분리 후 두 번째 요소 사용 (만약 형식이 다르면 첫 번째 시도)
+            parts = filename.replace('.txt', '').split()
+            if len(parts) >= 2:
+                file_book_name = parts[1]
+            else:
+                file_book_name = parts[0]
                 
-                parsed = parse_line(line)
-                if parsed:
-                    name, chap, verse, content = parsed
-                    code = BIBLE_MAP.get(name, "")
-                    
-                    # 맵핑되지 않은 성경 이름이면 경고 후 스킵하거나 그냥 넣음
-                    if not code and name in ["단이엘"]: # 예외 처리
-                         code = "dn"
-                    
-                    batch_data.append((name, code, chap, verse, content))
-                    
-                    if len(batch_data) >= 1000:
+            # 파일명 기반 코드 찾기
+            file_code = BIBLE_MAP.get(file_book_name, "")
+            
+            # 파일명 매핑 실패 시 예외 처리
+            if not file_code:
+                # 직접 매핑 시도 (숫자 제거 등)
+                clean_name = re.sub(r'[\d\s]+', '', filename.replace('.txt', ''))
+                file_code = BIBLE_MAP.get(clean_name, "")
+            
+            print(f"  - {filename} 처리 중... (성경: {file_book_name}, 코드: {file_code})")
+            
+            file_path = os.path.join(folder_path, filename)
+            batch_data = []
+            
+            try:
+                # 인코딩: cp949 (한글 윈도우 텍스트 파일 표준)
+                with open(file_path, 'r', encoding='cp949') as f:
+                    for line in f:
+                        if not line.strip(): continue
+                        
+                        parsed = parse_line(line)
+                        if parsed:
+                            _, chap, verse, content = parsed # 라인의 성경이름은 무시
+                            
+                            if file_code:
+                                batch_data.append((file_book_name, file_code, chap, verse, content))
+                            else:
+                                if not hasattr(import_from_folder, 'map_fail_count'):
+                                    import_from_folder.map_fail_count = 0
+                                if import_from_folder.map_fail_count < 5:
+                                    print(f"    코드 매핑 실패: {file_book_name}")
+                                    import_from_folder.map_fail_count += 1
+                                    
+                    if batch_data:
                         cur.executemany('INSERT INTO bible (book_name, book_code, chapter, verse, content) VALUES (?, ?, ?, ?, ?)', batch_data)
                         conn.commit()
-                        count += len(batch_data)
-                        batch_data = []
-                        print(f"{count}절 입력 중...")
+                        total_count += len(batch_data)
+                        
+            except Exception as e:
+                print(f"    오류 발생: {e}")
 
-        if batch_data:
-            cur.executemany('INSERT INTO bible (book_name, book_code, chapter, verse, content) VALUES (?, ?, ?, ?, ?)', batch_data)
-            conn.commit()
-            count += len(batch_data)
-
-        print(f"총 {count}절 입력 완료!")
-
-    except UnicodeDecodeError:
-        print("인코딩 오류! 파일이 UTF-8이 아닐 수 있습니다. encoding='cp949'로 시도해보세요.")
-    except FileNotFoundError:
-        print(f"'{filename}' 파일을 찾을 수 없습니다.")
-        
+    print(f"전체 {total_count}절 입력 완료!")
     conn.close()
 
 if __name__ == "__main__":
-    # 사용자가 'bible_data.txt'에 텍스트를 넣었다고 가정
-    if not os.path.exists('bible_data.txt'):
-        print("'bible_data.txt' 파일이 없습니다. 쉬운성경 텍스트 파일을 이 이름으로 저장해주세요.")
-        # 샘플 파일 생성
-        with open('bible_data.txt', 'w', encoding='utf-8') as f:
-            f.write("창세기 1:1 태초에 하나님이 천지를 창조하셨습니다.\n창세기 1:2 지구는 아무 형태도 없이 텅 비어 있었고...\n")
-        print("샘플 'bible_data.txt'를 생성했습니다. 이 파일을 실제 데이터로 교체하고 다시 실행하세요.")
-    
-    import_text_file('bible_data.txt')
+    target_folder = r'c:\Users\Administrator\Desktop\project temp\nowkids-online\쉬운성경-텍스트'
+    if os.path.exists(target_folder):
+        import_from_folder(target_folder)
+    else:
+        print(f"'{target_folder}' 폴더를 찾을 수 없습니다.")
+
