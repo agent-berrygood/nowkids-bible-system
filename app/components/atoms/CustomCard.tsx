@@ -7,6 +7,8 @@ import { Card, CardProps } from '@mui/material';
 
 interface CustomCardProps extends CardProps {
     children: React.ReactNode;
+    href?: string;
+    component?: React.ElementType;
 }
 
 export default function CustomCard({
