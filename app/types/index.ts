@@ -54,6 +54,7 @@ export interface DailyDevotion {
   dayOfWeek: DayOfWeek; // 요일
   passage: string; // 본문 (성경 구절)
   content: string; // 묵상 내용
+  question?: string; // 묵상 질문 (AI 피드백용)
   prayer: string; // 기도 제목
   createdAt?: Date;
   updatedAt?: Date;
