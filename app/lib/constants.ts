@@ -35,6 +35,21 @@ export const NAVIGATION_ITEMS = [
         path: '/daily-devotion',
         icon: 'menu_book',
     },
+    {
+        label: 'AI 묵상',
+        path: '/ai-meditation',
+        icon: 'auto_awesome',
+    },
+    {
+        label: '말씀 역할극',
+        path: '/roleplay',
+        icon: 'theater_comedy',
+    },
+    {
+        label: '마이 페이지',
+        path: '/mypage',
+        icon: 'account_circle',
+    },
 ] as const;
 
 // Date Formats

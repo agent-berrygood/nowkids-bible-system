@@ -109,3 +109,46 @@ export interface ErrorState {
   hasError: boolean;
   message?: string;
 }
+
+// ============================================
+// 신규 추가 타입 (Phase 1 & 2)
+// ============================================
+
+export interface Student {
+  id: string;
+  name: string;
+  grade: number;           // 4, 5, 6
+  class: string;           // '믿음', '소망', '사랑'
+  totalTokens: number;
+  isActive: boolean;
+  createdAt: Date;
+}
+
+export interface AIMeditationLog {
+  id: string;
+  studentId: string;
+  prompt: string;
+  aiResponse: string;
+  scripture?: string;
+  tokensEarned: number;
+  createdAt: Date;
+}
+
+export interface RolePlayScript {
+  id: string;
+  studentId?: string;
+  character: string;
+  situation: string;
+  script: string;
+  likes: number;
+  createdAt: Date;
+}
+
+export interface TokenTransaction {
+  id: string;
+  studentId: string;
+  amount: number;
+  type: 'earn' | 'spend';
+  reason: string;
+  createdAt: Date;
+}
