@@ -11,6 +11,16 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+// Debug: Check if config is loaded
+if (!firebaseConfig.apiKey) {
+  console.error('Firebase Config Missing! Check .env.local');
+  console.log('Current Config:', firebaseConfig);
+} else {
+  console.log('Firebase Config Loaded:', {
+    projectId: firebaseConfig.projectId,
+    authDomain: firebaseConfig.authDomain
+  });
+}
 // Initialize Firebase
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
